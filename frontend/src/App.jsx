@@ -107,6 +107,7 @@ function ModernIcon({ name, size = 20 }) {
 }
 
 function App() {
+  const [isLoading, setIsLoading] = useState(true)
   const [selectedCategory, setSelectedCategory] = useState('All')
   const [roomsList, setRoomsList] = useState(hotelData.rooms)
   const [dashboardMetrics, setDashboardMetrics] = useState({
@@ -159,6 +160,14 @@ function App() {
   ])
   const isNewsletterUnsubscribePage = window.location.pathname === '/newsletter/unsubscribe'
   const unsubscribeToken = new URLSearchParams(window.location.search).get('token') || ''
+
+  useEffect(() => {
+    const preloaderTimer = window.setTimeout(() => {
+      setIsLoading(false)
+    }, 2000)
+
+    return () => window.clearTimeout(preloaderTimer)
+  }, [])
 
   useEffect(() => {
     if (window.location.pathname === '/newsletter/unsubscribe') return
@@ -600,6 +609,15 @@ function App() {
       const fallback = getLocalAssistantReply(message)
       setChatMessages((current) => [...current, { sender: 'assistant', ...fallback }])
     }
+  }
+
+  if (isLoading) {
+    return (
+      <div className="preloader" role="status" aria-live="polite" aria-label="Loading Villa Da Vinci Hotels">
+        <img src={hotelLogo} alt="Villa Da Vinci Hotels logo" />
+        <span>Loading...</span>
+      </div>
+    )
   }
 
   if (isNewsletterUnsubscribePage) {

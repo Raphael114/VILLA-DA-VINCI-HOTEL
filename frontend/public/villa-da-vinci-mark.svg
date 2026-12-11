@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect x="2" y="2" width="60" height="60" rx="30" fill="#253B32"/>
+  <path d="M13 46V30C13 19.5 21.5 11 32 11s19 8.5 19 19v16" stroke="#D8B47A" stroke-width="1.5"/>
+  <path d="M18 46h28M22 46V31h20v15M27 31v15M37 31v15" stroke="#D8B47A" stroke-width="1.5"/>
+  <path d="m22 22 5 5 5-7 5 7 5-5" stroke="#F5EBDD" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="32" y="57" fill="#F5EBDD" font-family="Georgia,serif" font-size="7" letter-spacing="1.2" text-anchor="middle">VILLA</text>
+</svg>

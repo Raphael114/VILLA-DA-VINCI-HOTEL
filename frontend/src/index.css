@@ -1,0 +1,49 @@
+:root {
+  font-family: Inter, 'Segoe UI', sans-serif;
+  line-height: 1.5;
+  font-weight: 400;
+  color: #253b32;
+  background: #f5f0e7;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  color-scheme: light;
+}
+
+* { box-sizing: border-box; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  position: relative;
+  isolation: isolate;
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+  background: transparent;
+}
+
+body::before {
+  position: fixed;
+  z-index: -1;
+  inset: -8px;
+  content: '';
+  background:
+    linear-gradient(120deg, rgba(251, 248, 242, 0.72), rgba(243, 234, 220, 0.62)),
+    url('./assets/logo.png') center/contain no-repeat;
+  filter: blur(5px);
+  transform: scale(1.04);
+}
+
+img { max-width: 100%; }
+
+button, input, select { font: inherit; }
+
+#root {
+  min-height: 100vh;
+}
+
+h1, h2, h3, h4, p { margin-top: 0; }
+
+button, a { transition: all 0.2s ease; }

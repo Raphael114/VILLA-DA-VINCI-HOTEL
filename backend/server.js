@@ -1,8 +1,11 @@
+
 require('dotenv').config();
 
 const express = require('express');
 const cors = require('cors');
 const http = require('http');
+const path = require('path');
+const fs = require('fs');
 const { Server } = require('socket.io');
 const morgan = require('morgan');
 
@@ -21,6 +24,7 @@ const { startNewsletterScheduler } = require('./services/newsletterService');
 
 const app = express();
 const server = http.createServer(app);
+
 const io = new Server(server, {
   cors: {
     origin: '*',
@@ -29,6 +33,7 @@ const io = new Server(server, {
 });
 
 const PORT = process.env.PORT || 5000;
+
 const allowedOrigins = [
   process.env.CLIENT_URL,
   process.env.ALLOWED_ORIGINS,
@@ -36,7 +41,11 @@ const allowedOrigins = [
   'http://127.0.0.1:5173',
   'http://localhost:3000',
   'http://127.0.0.1:3000',
-].flatMap((value) => (typeof value === 'string' ? value.split(',').map((item) => item.trim()).filter(Boolean) : []) );
+].flatMap((value) =>
+  typeof value === 'string'
+    ? value.split(',').map((item) => item.trim()).filter(Boolean)
+    : []
+);
 
 const corsOptions = {
   origin: (origin, callback) => {
@@ -52,21 +61,22 @@ const corsOptions = {
 
 app.use(cors(corsOptions));
 app.use(morgan('dev'));
+
 app.use(express.json({
   limit: '10mb',
   verify: (req, res, buffer) => {
     req.rawBody = buffer;
   },
 }));
+
 app.use(express.urlencoded({ extended: true }));
 
+// Socket.IO events
 io.on('connection', (socket) => {
   console.log('Socket connected:', socket.id);
 
   socket.on('join-room', (room) => {
-    if (room) {
-      socket.join(room);
-    }
+    if (room) socket.join(room);
   });
 
   socket.on('booking-created', (payload) => {
@@ -78,6 +88,7 @@ io.on('connection', (socket) => {
   });
 });
 
+// Health check
 app.get('/api/health', (req, res) => {
   res.json({
     status: 'ok',
@@ -87,6 +98,7 @@ app.get('/api/health', (req, res) => {
   });
 });
 
+// API routes
 app.use('/api/auth', authRoutes);
 app.use('/api/rooms', roomRoutes);
 app.use('/api/bookings', bookingRoutes);
@@ -96,16 +108,21 @@ app.use('/api/chat', chatRoutes);
 app.use('/api/upload', uploadRoutes);
 app.use('/api/newsletter', newsletterRoutes);
 
+// Dashboard
 app.get('/api/dashboard', async (req, res) => {
   try {
     const bookings = await bookingStore.listBookings();
-    const revenue = bookings.reduce((sum, item) => sum + (Number(item.total) || 0), 0);
+    const revenue = bookings.reduce(
+      (sum, item) => sum + (Number(item.total) || 0),
+      0
+    );
 
     res.json({
       occupancy: '86%',
       revenue: `₦${revenue ? (revenue / 1000000).toFixed(1) : '84.6'}m`,
       newBookings: bookings.length || 142,
-      pendingCheckIns: bookings.filter((booking) => booking.status === 'Confirmed').length || 18,
+      pendingCheckIns:
+        bookings.filter((booking) => booking.status === 'Confirmed').length || 18,
       reservations: bookings.length
         ? bookings.slice(0, 5).map((booking) => ({
             guest: booking.guestName,
@@ -120,6 +137,8 @@ app.get('/api/dashboard', async (req, res) => {
           ],
     });
   } catch (error) {
+    console.error('Dashboard error:', error);
+
     res.json({
       occupancy: '86%',
       revenue: '₦84.6m',
@@ -134,18 +153,45 @@ app.get('/api/dashboard', async (req, res) => {
   }
 });
 
+// ========================================
+// SERVE REACT / VITE FRONTEND IN PRODUCTION
+// ========================================
+
+const frontendPath = path.join(__dirname, '../frontend/dist');
+
+if (fs.existsSync(frontendPath)) {
+  app.use(express.static(frontendPath));
+
+  // React Router fallback (Express 5 syntax)
+  app.get('/{*splat}', (req, res, next) => {
+    if (req.path.startsWith('/api/')) {
+      return next();
+    }
+
+    res.sendFile(path.join(frontendPath, 'index.html'));
+  });
+
+  console.log('Frontend production files loaded:', frontendPath);
+} else {
+  console.warn('Frontend dist folder not found:', frontendPath);
+}
+
+// Error handling
 app.use((err, req, res, next) => {
   console.error(err.stack);
-  res.status(500).json({ message: 'Something went wrong on the server.' });
+  res.status(500).json({
+    message: 'Something went wrong on the server.',
+  });
 });
 
+// Start server
 const startServer = async () => {
   await connectDB();
   await seedDatabase();
   startNewsletterScheduler();
 
-  server.listen(PORT, () => {
-    console.log(`Villa Da Vinci hotels API running on port ${PORT}`);
+  server.listen(PORT, '0.0.0.0', () => {
+    console.log(`Villa Da Vinci Hotel running on port ${PORT}`);
   });
 };
 

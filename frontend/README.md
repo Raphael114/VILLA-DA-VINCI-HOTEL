@@ -23,6 +23,15 @@ Set `PAYSTACK_CALLBACK_URL` in the backend environment to
 including the hidden `.htaccess` file. Its rewrite rule serves the React app for
 the callback path so the app can verify Paystack's returned transaction reference.
 
+Set `VITE_API_URL` when building the frontend for a separate backend host, using
+the backend origin (for example, `https://api.example.com`). The frontend adds
+the `/api` prefix automatically. When the frontend and backend share an origin,
+leave `VITE_API_URL` unset so requests use `/api` on that origin. The backend's
+`CLIENT_URL` or `ALLOWED_ORIGINS` must include the deployed frontend origin.
+Localhost API URLs are ignored in production builds; a separate frontend host
+must be built with its public backend origin. Never put `MONGODB_URI`,
+`PAYSTACK_SECRET_KEY`, or other backend credentials in frontend configuration.
+
 ## Daily travel newsletter
 
 The newsletter stores subscribers in MongoDB, sends from the backend's configured

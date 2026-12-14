@@ -30,33 +30,62 @@ const seedRooms = async () => {
       upsert: true,
     },
   })));
-  await Room.deleteMany({ slug: { $nin: roomDocuments.map((room) => room.slug) } });
   console.log('Updated room categories and numbered rooms in MongoDB.');
 };
 
+
 const seedAdminUser = async () => {
-  if (mongoose.connection.readyState !== 1) return;
+  if (mongoose.connection.readyState !== 1) {
+    throw new Error('MongoDB must be connected before seeding the admin.');
+  }
 
-  const adminEmail = process.env.ADMIN_EMAIL || 'infovilladavincihotel@gmail.com';
-  const adminPassword = process.env.ADMIN_PASSWORD || 'admin123';
+  const adminEmail = process.env.ADMIN_EMAIL?.trim().toLowerCase();
+  const adminPassword = process.env.ADMIN_PASSWORD;
 
-  const existingAdmin = await User.findOne({ email: adminEmail.toLowerCase() });
-  if (existingAdmin) return;
+  if (!adminEmail || !adminPassword) {
+    throw new Error(
+      'ADMIN_EMAIL and ADMIN_PASSWORD must be configured.'
+    );
+  }
+
+  if (adminPassword.length < 12) {
+    throw new Error(
+      'ADMIN_PASSWORD must contain at least 12 characters.'
+    );
+  }
+
+  const existingAdmin = await User.findOne({ email: adminEmail });
+
+  if (existingAdmin) {
+    if (existingAdmin.role !== 'admin') {
+      throw new Error(
+        'The configured administrator email already belongs to a non-admin account.'
+      );
+    }
+
+    console.log('Administrator account already exists.');
+    return;
+  }
 
   const bcrypt = require('bcryptjs');
-  const passwordHash = await bcrypt.hash(adminPassword, 10);
+  const passwordHash = await bcrypt.hash(adminPassword, 12);
 
   await User.create({
     name: 'Villa Da Vinci Admin',
-    email: adminEmail.toLowerCase(),
+    email: adminEmail,
     password: passwordHash,
     role: 'admin',
   });
 
-  console.log(`Seeded default admin account: ${adminEmail} / ${adminPassword}`);
+  console.log('Administrator account created successfully.');
 };
 
+
 const seedBookings = async () => {
+  if (process.env.NODE_ENV === 'production') {
+  console.log('Skipping sample bookings in production.');
+  return;
+}
   if (mongoose.connection.readyState !== 1) return;
 
   await Booking.updateOne(

@@ -88,17 +88,18 @@ router.post('/initialize', async (req, res) => {
     initialized = await paystackRequest('/transaction/initialize', {
       method: 'POST',
       body: {
-        email: normalizedEmail,
-        amount: amountInKobo,
-        currency: 'NGN',
-        reference: uniqueReference,
-        callback_url: resolvedCallbackUrl,
-        metadata: {
-          ...(metadata && typeof metadata === 'object' ? metadata : {}),
-          hotel: 'Villa Da Vinci Hotels',
-          booking_id: typeof bookingId === 'string' ? bookingId : '',
-        },
-      },
+  email: normalizedEmail,
+  amount: amountInKobo,
+  currency: 'NGN',
+  reference: uniqueReference,
+  callback_url: resolvedCallbackUrl,
+  channels: ['card', 'bank_transfer', 'ussd', 'zap', 'opay', 'bank'],
+  metadata: {
+    ...(metadata && typeof metadata === 'object' ? metadata : {}),
+    hotel: 'Villa Da Vinci Hotels',
+    booking_id: typeof bookingId === 'string' ? bookingId : '',
+  },
+},
     });
   } catch (error) {
     console.error('Paystack initialization failed:', error.message);

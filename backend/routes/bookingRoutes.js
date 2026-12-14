@@ -25,7 +25,7 @@ router.post('/', async (req, res) => {
   const normalizedName = typeof guestName === 'string' ? guestName.trim() : '';
   const normalizedEmail = typeof email === 'string' ? email.trim().toLowerCase() : '';
   const normalizedPhone = typeof phone === 'string' ? phone.trim() : '';
-  const hotelEmail = process.env.ADMIN_EMAIL || 'infovilladavincihotel@gmail.com';
+  const hotelEmail = 'infovilladavincihotel@gmail.com';
   const smtpHost = process.env.SMTP_HOST;
   const smtpPort = Number(process.env.SMTP_PORT || 587);
   const smtpUser = process.env.SMTP_USER;

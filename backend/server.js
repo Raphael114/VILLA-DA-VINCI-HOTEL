@@ -1,5 +1,12 @@
 
-require('dotenv').config();
+require('dotenv').config({
+  path: require('path').join(__dirname, '.env'),
+});
+
+console.log('Admin environment check:', {
+  emailLoaded: Boolean(process.env.ADMIN_EMAIL),
+  passwordLoaded: Boolean(process.env.ADMIN_PASSWORD),
+});
 
 const express = require('express');
 const cors = require('cors');
@@ -7,6 +14,7 @@ const http = require('http');
 const path = require('path');
 const fs = require('fs');
 const { Server } = require('socket.io');
+const { protect, adminOnly } = require('./middleware/auth');
 const morgan = require('morgan');
 
 const connectDB = require('./config/db');
@@ -109,7 +117,7 @@ app.use('/api/upload', uploadRoutes);
 app.use('/api/newsletter', newsletterRoutes);
 
 // Dashboard
-app.get('/api/dashboard', async (req, res) => {
+app.get('/api/dashboard', protect, adminOnly, async (req, res) => {
   try {
     const bookings = await bookingStore.listBookings();
     const revenue = bookings.reduce(
@@ -185,14 +193,26 @@ app.use((err, req, res, next) => {
 });
 
 // Start server
-const startServer = async () => {
-  await connectDB();
-  await seedDatabase();
-  startNewsletterScheduler();
 
-  server.listen(PORT, '0.0.0.0', () => {
-    console.log(`Villa Da Vinci Hotel running on port ${PORT}`);
-  });
+const startServer = async () => {
+  try {
+    if (process.env.NODE_ENV === 'production' && !process.env.JWT_SECRET) {
+      throw new Error('JWT_SECRET must be configured in production.');
+    }
+
+    await connectDB();
+    await seedDatabase();
+
+    startNewsletterScheduler();
+
+    server.listen(PORT, '0.0.0.0', () => {
+      console.log(`Villa Da Vinci Hotel running on port ${PORT}`);
+    });
+  } catch (error) {
+    console.error('Application startup failed:', error.message);
+    process.exit(1);
+  }
 };
 
 startServer();
+

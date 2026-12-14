@@ -11,8 +11,12 @@ const users = [];
 const normalizeEmail = (value) => String(value || '').trim().toLowerCase();
 
 const buildToken = (user) => jwt.sign(
-  { id: String(user._id || user.id), email: user.email, role: user.role },
-  process.env.JWT_SECRET || 'hotel-secret',
+  {
+    id: String(user._id || user.id),
+    email: user.email,
+    role: user.role,
+  },
+  process.env.JWT_SECRET,
   { expiresIn: '7d' }
 );
 
@@ -44,7 +48,7 @@ const saveUser = async (user) => {
 };
 
 router.post('/signup', async (req, res) => {
-  const { name, email, password, role } = req.body;
+  const { name, email, password } = req.body;
 
   if (!name || !email || !password) {
     return res.status(400).json({ message: 'Name, email, and password are required.' });
@@ -63,7 +67,7 @@ router.post('/signup', async (req, res) => {
     name,
     email: normalizedEmail,
     password: hashedPassword,
-    role: role === 'admin' ? 'admin' : 'guest',
+    role: 'guest',
   };
 
   const createdUser = await saveUser(user);

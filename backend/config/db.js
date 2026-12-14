@@ -4,19 +4,16 @@ const connectDB = async () => {
   const mongoUri = process.env.MONGODB_URI;
 
   if (!mongoUri) {
-    console.log('MongoDB URI not provided. Starting in demo mode without database connection.');
-    return false;
+    console.log('MongoDB URI not provided');
+    return;
   }
 
   try {
-    await mongoose.connect(mongoUri, {
-      serverSelectionTimeoutMS: 5000,
-    });
-    console.log('MongoDB connected successfully.');
-    return true;
+    await mongoose.connect(mongoUri);
+    console.log('MongoDB connected successfully');
   } catch (error) {
-    console.error('MongoDB connection failed:', error.message);
-    return false;
+    console.error('MongoDB connection error:', error.message);
+    process.exit(1);
   }
 };
 

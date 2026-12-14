@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import './App.css'
-import { hotelData, dashboardStats, reservations } from './data/hotelData'
+import API_BASE_URL from './config/api'
+import { hotelData, reservations } from './data/hotelData'
 import hotelLogo from './assets/logo.png'
 import receptionImage from './assets/Reception.png'
 import barImage from './assets/Bar.png'
@@ -20,7 +21,7 @@ import Sparkles from 'lucide-react/icons/sparkles'
 import UtensilsCrossed from 'lucide-react/icons/utensils-crossed'
 import Waves from 'lucide-react/icons/waves'
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000'
+const RESERVATION_EMAIL_WARNING_KEY = 'booking-email-warning'
 const HOTEL_PHONE = '+2347044488349'
 const HOTEL_EMAIL = import.meta.env.VITE_HOTEL_EMAIL || 'infovilladavincihotel@gmail.com'
 const HOTEL_WHATSAPP_URL = 'https://wa.me/2347044488349?text=Hello%20Villa%20Da%20Vinci%20Hotels'
@@ -174,20 +175,47 @@ function App() {
 
     const paymentReference = new URLSearchParams(window.location.search).get('reference')
       || new URLSearchParams(window.location.search).get('trxref')
+    const emailWarningReference = sessionStorage.getItem(RESERVATION_EMAIL_WARNING_KEY)
+    const emailNotificationFailed = Boolean(
+      paymentReference && emailWarningReference === paymentReference
+    )
 
-    const refreshDashboard = () => fetch(`${API_BASE_URL}/api/dashboard`)
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (data) {
-          setDashboardMetrics((current) => ({ ...current, ...data }))
-        }
-      })
-      .catch(() => {
-        setDashboardMetrics((current) => ({ ...current, reservations }))
-      })
+
+const refreshDashboard = () =>
+  fetch(`${API_BASE_URL}/dashboard`, {
+    method: 'GET',
+    headers: {
+      Authorization: `Bearer ${localStorage.getItem('bh-token')}`,
+      'Content-Type': 'application/json',
+    },
+  })
+    .then((res) => {
+      if (res.status === 401 || res.status === 403) {
+        console.warn('Dashboard access denied. Please log in as an administrator.');
+        return null;
+      }
+
+      return res.ok ? res.json() : null;
+    })
+    .then((data) => {
+      if (data) {
+        setDashboardMetrics((current) => ({
+          ...current,
+          ...data,
+        }));
+      }
+    })
+    .catch((error) => {
+      console.error('Dashboard request failed:', error);
+      setDashboardMetrics((current) => ({
+        ...current,
+        reservations,
+      }));
+    });
+
 
     if (paymentReference) {
-      fetch(`${API_BASE_URL}/api/payments/verify`, {
+      fetch(`${API_BASE_URL}/payments/verify`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ reference: paymentReference }),
@@ -195,19 +223,30 @@ function App() {
         .then(async (response) => {
           const data = await response.json()
           if (!response.ok) throw new Error(data.message || 'Payment could not be verified.')
-          setBookingStatus('Payment successful. Your booking is now marked as paid.')
-          setBookingStatusIsError(false)
+          setBookingStatus(emailNotificationFailed
+            ? 'Payment successful. Your reservation is confirmed, but the hotel could not be emailed. Please contact the hotel directly.'
+            : 'Payment successful. Your booking is now marked as paid.')
+          setBookingStatusIsError(emailNotificationFailed)
+          if (emailNotificationFailed) {
+            sessionStorage.removeItem(RESERVATION_EMAIL_WARNING_KEY)
+          }
           window.history.replaceState({}, document.title, window.location.pathname)
         })
         .catch((error) => {
-          setBookingStatus(error instanceof Error ? error.message : 'Payment verification failed.')
+          const message = error instanceof Error ? error.message : 'Payment verification failed.'
+          setBookingStatus(emailNotificationFailed
+            ? `${message} The hotel could not be emailed about your reservation.`
+            : message)
           setBookingStatusIsError(true)
+          if (emailNotificationFailed) {
+            sessionStorage.removeItem(RESERVATION_EMAIL_WARNING_KEY)
+          }
           window.history.replaceState({}, document.title, window.location.pathname)
         })
         .finally(refreshDashboard)
     }
 
-    fetch(`${API_BASE_URL}/api/rooms`)
+    fetch(`${API_BASE_URL}/rooms`)
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         if (data && Array.isArray(data.rooms) && data.rooms.length) {
@@ -266,7 +305,7 @@ function App() {
     setLaundrySubmitting(true)
 
     try {
-      const response = await fetch(`${API_BASE_URL}/api/laundry`, {
+      const response = await fetch(`${API_BASE_URL}/laundry`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(laundryForm),
@@ -294,7 +333,7 @@ function App() {
     setNewsletterSubmitting(true)
 
     try {
-      const response = await fetch(`${API_BASE_URL}/api/newsletter/subscribe`, {
+      const response = await fetch(`${API_BASE_URL}/newsletter/subscribe`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email: newsletterEmail.trim() }),
@@ -318,7 +357,7 @@ function App() {
     setNewsletterUnsubscribeSubmitting(true)
 
     try {
-      const response = await fetch(`${API_BASE_URL}/api/newsletter/unsubscribe`, {
+      const response = await fetch(`${API_BASE_URL}/newsletter/unsubscribe`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ token: unsubscribeToken }),
@@ -351,7 +390,7 @@ function App() {
     setAuthStatus('')
 
     try {
-      const endpoint = authMode === 'signup' ? '/api/auth/signup' : '/api/auth/login'
+      const endpoint = authMode === 'signup' ? '/auth/signup' : '/auth/login'
       const payload = authMode === 'signup'
         ? { name: authForm.name, email: authForm.email, password: authForm.password, role: authForm.role }
         : { email: authForm.email, password: authForm.password }
@@ -383,6 +422,7 @@ function App() {
     event.preventDefault()
     setBookingStatus('')
     setBookingStatusIsError(false)
+    sessionStorage.removeItem(RESERVATION_EMAIL_WARNING_KEY)
 
     if (bookingForm.checkIn < todayDate || bookingForm.checkOut <= bookingForm.checkIn) {
       setBookingStatus('Choose a valid check-in date and a later check-out date.')
@@ -397,6 +437,7 @@ function App() {
     }
 
     setBookingSubmitting(true)
+    let bookingEmailFailed = false
     try {
       const payload = {
         guestName: bookingForm.guestName.trim(),
@@ -408,7 +449,7 @@ function App() {
         guests: Number(bookingForm.guests) || 2,
       }
 
-      const response = await fetch(`${API_BASE_URL}/api/bookings`, {
+      const response = await fetch(`${API_BASE_URL}/bookings`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
@@ -439,18 +480,19 @@ function App() {
         }))
       }
 
-      if (data.bookingSaved) {
+      bookingEmailFailed = Boolean(data.bookingSaved)
+      if (bookingEmailFailed) {
         setBookingStatus(data.message)
         setBookingStatusIsError(true)
-        return
+        if (!savedBooking || Number(savedBooking.total) <= 0) return
       }
 
-      if (!response.ok) {
+      if (!response.ok && !bookingEmailFailed) {
         throw new Error(data.message || 'Booking failed.')
       }
 
       if (savedBooking && Number(savedBooking.total) > 0) {
-        const paymentResponse = await fetch(`${API_BASE_URL}/api/payments/initialize`, {
+        const paymentResponse = await fetch(`${API_BASE_URL}/payments/initialize`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -478,15 +520,29 @@ function App() {
           throw new Error('Paystack did not return a secure checkout URL.')
         }
 
+        const paymentReference = paymentData.data?.reference || paymentData.data?.id
+        if (bookingEmailFailed && paymentReference) {
+          sessionStorage.setItem(RESERVATION_EMAIL_WARNING_KEY, paymentReference)
+        }
         window.location.assign(authorizationUrl)
         return
       }
 
+      if (bookingEmailFailed) return
+
       setBookingStatus(`Reservation request successfully sent to ${data.hotelEmail}.`)
       setBookingStatusIsError(false)
     } catch (error) {
-      setBookingStatus(error instanceof Error ? error.message : 'Booking failed. Please try again.')
+      const message = error instanceof TypeError && error.message === 'Failed to fetch'
+        ? 'Cannot reach the reservation server. Ensure the backend is running and its API URL and CORS settings match this site.'
+        : error instanceof Error ? error.message : 'Booking failed. Please try again.'
+      setBookingStatus(bookingEmailFailed
+        ? `${message} The hotel could not be emailed about your reservation.`
+        : message)
       setBookingStatusIsError(true)
+      if (bookingEmailFailed) {
+        sessionStorage.removeItem(RESERVATION_EMAIL_WARNING_KEY)
+      }
     } finally {
       setBookingSubmitting(false)
     }
@@ -592,7 +648,7 @@ function App() {
     setChatInput('')
 
     try {
-      const response = await fetch(`${API_BASE_URL}/api/chat/message`, {
+      const response = await fetch(`${API_BASE_URL}/chat/message`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ message }),

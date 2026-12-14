@@ -1,4 +1,28 @@
 
+const https = require('https');
+
+// Temporarily check Hostinger's outbound IP
+https.get('https://api.ipify.org?format=json', (response) => {
+  let data = '';
+
+  response.on('data', (chunk) => {
+    data += chunk;
+  });
+
+  response.on('end', () => {
+    try {
+      const result = JSON.parse(data);
+      console.log('HOSTINGER OUTBOUND IP:', result.ip);
+    } catch (error) {
+      console.error('Could not parse outbound IP:', error.message);
+    }
+  });
+
+}).on('error', (error) => {
+  console.error('Outbound IP lookup failed:', error.message);
+});
+//end
+
 require('dotenv').config({
   path: require('path').join(__dirname, '.env'),
 });

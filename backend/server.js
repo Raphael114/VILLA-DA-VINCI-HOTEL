@@ -1,28 +1,4 @@
 
-const https = require('https');
-
-// Temporarily check Hostinger's outbound IP
-https.get('https://api.ipify.org?format=json', (response) => {
-  let data = '';
-
-  response.on('data', (chunk) => {
-    data += chunk;
-  });
-
-  response.on('end', () => {
-    try {
-      const result = JSON.parse(data);
-      console.log('HOSTINGER OUTBOUND IP:', result.ip);
-    } catch (error) {
-      console.error('Could not parse outbound IP:', error.message);
-    }
-  });
-
-}).on('error', (error) => {
-  console.error('Outbound IP lookup failed:', error.message);
-});
-//end
-
 require('dotenv').config({
   path: require('path').join(__dirname, '.env'),
 });
@@ -37,6 +13,7 @@ const cors = require('cors');
 const http = require('http');
 const path = require('path');
 const fs = require('fs');
+const mongoose = require('mongoose');
 const { Server } = require('socket.io');
 const { protect, adminOnly } = require('./middleware/auth');
 const morgan = require('morgan');
@@ -125,7 +102,7 @@ app.get('/api/health', (req, res) => {
   res.json({
     status: 'ok',
     message: 'Villa Da Vinci hotels API is running.',
-    databaseMode: process.env.MONGODB_URI ? 'connected or available' : 'demo',
+    databaseMode: mongoose.connection.readyState === 1 ? 'mongodb' : 'demo',
     timestamp: new Date().toISOString(),
   });
 });
@@ -224,7 +201,15 @@ const startServer = async () => {
       throw new Error('JWT_SECRET must be configured in production.');
     }
 
-    await connectDB();
+    const databaseConnected = await connectDB();
+    if (
+      process.env.NODE_ENV === 'production' &&
+      process.env.MONGODB_URI &&
+      !databaseConnected
+    ) {
+      throw new Error('MongoDB must be available in production.');
+    }
+
     await seedDatabase();
 
     startNewsletterScheduler();

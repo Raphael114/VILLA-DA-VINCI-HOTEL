@@ -36,7 +36,8 @@ const seedRooms = async () => {
 
 const seedAdminUser = async () => {
   if (mongoose.connection.readyState !== 1) {
-    throw new Error('MongoDB must be connected before seeding the admin.');
+    console.log('Skipping administrator seed because MongoDB is unavailable.');
+    return;
   }
 
   const adminEmail = process.env.ADMIN_EMAIL?.trim().toLowerCase();

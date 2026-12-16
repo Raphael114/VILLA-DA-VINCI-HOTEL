@@ -1,24 +1,25 @@
+
 const mongoose = require('mongoose');
 
 const connectDB = async () => {
   const mongoUri = process.env.MONGODB_URI;
 
   if (!mongoUri) {
-    console.log('MongoDB URI not provided');
-    return false;
+    throw new Error('MONGODB_URI is missing from backend/.env');
   }
 
   try {
     await mongoose.connect(mongoUri, {
-      serverSelectionTimeoutMS: 10000,
+      serverSelectionTimeoutMS: 15000,
     });
-    console.log('MongoDB connected successfully');
+
+    console.log('MongoDB connected successfully.');
+    console.log('Database:', mongoose.connection.name);
+
     return true;
   } catch (error) {
-    console.warn(
-      `MongoDB unavailable: ${error.message}. Continuing in demo mode.`
-    );
-    return false;
+    console.error('MongoDB connection failed:', error.message);
+    throw error;
   }
 };
 

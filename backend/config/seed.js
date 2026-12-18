@@ -34,27 +34,24 @@ const seedRooms = async () => {
 };
 
 
+
 const seedAdminUser = async () => {
   if (mongoose.connection.readyState !== 1) {
-    console.log('Skipping administrator seed because MongoDB is unavailable.');
+    console.log(
+      'Skipping administrator seed because MongoDB is unavailable.'
+    );
     return;
   }
 
   const adminEmail = process.env.ADMIN_EMAIL?.trim().toLowerCase();
   const adminPassword = process.env.ADMIN_PASSWORD;
 
-  if (!adminEmail || !adminPassword) {
-    throw new Error(
-      'ADMIN_EMAIL and ADMIN_PASSWORD must be configured.'
-    );
+  // An email is required to identify the administrator.
+  if (!adminEmail) {
+    throw new Error('ADMIN_EMAIL must be configured.');
   }
 
-  if (adminPassword.length < 12) {
-    throw new Error(
-      'ADMIN_PASSWORD must contain at least 12 characters.'
-    );
-  }
-
+  // Check whether the administrator already exists.
   const existingAdmin = await User.findOne({ email: adminEmail });
 
   if (existingAdmin) {
@@ -68,7 +65,21 @@ const seedAdminUser = async () => {
     return;
   }
 
+  // A password is only required when creating a new administrator.
+  if (!adminPassword) {
+    throw new Error(
+      'ADMIN_PASSWORD must be configured to create the administrator account.'
+    );
+  }
+
+  if (adminPassword.length < 12) {
+    throw new Error(
+      'ADMIN_PASSWORD must contain at least 12 characters.'
+    );
+  }
+
   const bcrypt = require('bcryptjs');
+
   const passwordHash = await bcrypt.hash(adminPassword, 12);
 
   await User.create({
@@ -80,6 +91,7 @@ const seedAdminUser = async () => {
 
   console.log('Administrator account created successfully.');
 };
+
 
 
 const seedBookings = async () => {

@@ -265,15 +265,6 @@ const initializeDatabase = async () => {
       throw new Error('JWT_SECRET must be configured in production.');
     }
 
-    if (
-      process.env.NODE_ENV === 'production' &&
-      (!process.env.ADMIN_EMAIL || !process.env.ADMIN_PASSWORD)
-    ) {
-      throw new Error(
-        'ADMIN_EMAIL and ADMIN_PASSWORD must be configured.'
-      );
-    }
-
     await connectDB();
 
     console.log('MongoDB initialization successful.');

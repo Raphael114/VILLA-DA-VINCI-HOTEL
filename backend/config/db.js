@@ -5,7 +5,9 @@ const connectDB = async () => {
   const mongoUri = process.env.MONGODB_URI;
 
   if (!mongoUri) {
-    throw new Error('MONGODB_URI is missing from backend/.env');
+    throw new Error(
+      'MONGODB_URI is missing from the environment variables.'
+    );
   }
 
   try {
